@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Крит или Комбо — выбор реликвии</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #1e1e2f;
+            color: #e0e0e0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: #2a2a3f;
+            border-radius: 12px;
+            padding: 30px 25px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        h2 {
+            text-align: center;
+            margin-top: 0;
+            color: #ffb86c;
+            font-size: 1.4em;
+        }
+        .subtitle {
+            text-align: center;
+            color: #aaa;
+            margin-top: -5px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+        .field {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #ccc;
+        }
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #444;
+            border-radius: 6px;
+            background: #12121f;
+            color: #f0f0f0;
+            font-size: 1em;
+            transition: border 0.2s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #ffb86c;
+            box-shadow: 0 0 0 2px rgba(255,184,108,0.2);
+        }
+        input::placeholder {
+            color: #666;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #ffb86c;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #1e1e2f;
+            cursor: pointer;
+            margin: 20px 0 15px;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #ffa64d;
+        }
+        .result {
+            background: #12121f;
+            border-radius: 8px;
+            padding: 18px;
+            font-size: 0.95em;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+            border: 1px solid #333;
+            display: none;
+        }
+        .recommendation {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-top: 8px;
+            display: inline-block;
+        }
+        .crit { color: #ff6b6b; }
+        .combo { color: #6bc9ff; }
+        .equal { color: #dcdcaa; }
+        .error {
+            color: #ff5555;
+            margin-top: 10px;
+            text-align: center;
+        }
+        .explanation {
+            color: #aaa;
+            font-style: italic;
+            margin-top: 2px;
+        }
+        hr {
+            border: none;
+            border-top: 1px solid #333;
+            margin: 12px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Выбор реликвии</h2>
+        <p class="subtitle">+10% шанса крита vs +10% шанса комбо</p>
+
+        <div class="field">
+            <label>Текущий шанс крита (%)</label>
+            <input type="text" id="critChance" placeholder="например: 4.85">
+        </div>
+        <div class="field">
+            <label>Текущий шанс комбо (%)</label>
+            <input type="text" id="comboChance" placeholder="например: 57.91">
+        </div>
+        <div class="field">
+            <label>Множитель критического урона (%)</label>
+            <input type="text" id="critMult" placeholder="например: 462">
+        </div>
+        <div class="field">
+            <label>Множитель комбо-удара (%)</label>
+            <input type="text" id="comboMult" placeholder="например: 1823.43">
+        </div>
+
+        <button onclick="calculate()">Рассчитать</button>
+        <div id="error" class="error"></div>
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        function calculate() {
+            const errorDiv = document.getElementById('error');
+            const resultDiv = document.getElementById('result');
+            errorDiv.textContent = '';
+            resultDiv.style.display = 'none';
+
+            // Получаем значения из полей (заменяем запятые на точки)
+            const critChanceStr = document.getElementById('critChance').value.trim().replace(',', '.');
+            const comboChanceStr = document.getElementById('comboChance').value.trim().replace(',', '.');
+            const critMultStr = document.getElementById('critMult').value.trim().replace(',', '.');
+            const comboMultStr = document.getElementById('comboMult').value.trim().replace(',', '.');
+
+            // Проверка на пустые поля
+            if (!critChanceStr || !comboChanceStr || !critMultStr || !comboMultStr) {
+                errorDiv.textContent = 'Введите значения во все поля.';
+                return;
+            }
+
+            // Конвертируем в числа
+            const critChancePct = parseFloat(critChanceStr);
+            const comboChancePct = parseFloat(comboChanceStr);
+            const critMultPct = parseFloat(critMultStr);
+            const comboMultPct = parseFloat(comboMultStr);
+
+            // Проверка на NaN
+            if (isNaN(critChancePct) || isNaN(comboChancePct) || isNaN(critMultPct) || isNaN(comboMultPct)) {
+                errorDiv.textContent = 'Пожалуйста, введите корректные числа.';
+                return;
+            }
+
+            // Проверки диапазонов
+            if (critChancePct < 0 || critChancePct > 100 || comboChancePct < 0 || comboChancePct > 100) {
+                errorDiv.textContent = 'Шансы крита и комбо должны быть от 0 до 100%.';
+                return;
+            }
+            if (critMultPct < 100) {
+                errorDiv.textContent = 'Множитель крит. урона должен быть >= 100% (иначе крит слабее обычного удара).';
+                return;
+            }
+            if (comboMultPct <= 0) {
+                errorDiv.textContent = 'Множитель комбо-удара должен быть положительным.';
+                return;
+            }
+
+            // Перевод в доли единицы
+            const c = critChancePct / 100;       // шанс крита
+            const q = comboChancePct / 100;      // шанс комбо
+            const critMult = critMultPct / 100;  // множитель крита (например 4.62)
+            const comboMult = comboMultPct / 100; // множитель одного комбо-удара (например 18.2343)
+
+            const k = critMult - 1;      // бонусная часть крита (на сколько крит сильнее обычного удара)
+            const m = 2 * comboMult;     // суммарный вклад двух комбо-ударов
+
+            // Ожидаемый относительный множитель урона (без учёта ATK и множителя обычной атаки)
+            function expected(chanceCrit, chanceCombo) {
+                return (1 + k * chanceCrit) * (1 + m * chanceCombo);
+            }
+
+            const base = expected(c, q);
+            const critUp = expected(c + 0.10, q);
+            const comboUp = expected(c, q + 0.10);
+
+            const gainCrit = ((critUp / base) - 1) * 100;
+            const gainCombo = ((comboUp / base) - 1) * 100;
+
+            // Пороговое условие: q - c > (m - k) / (k * m)
+            const threshold = (m - k) / (k * m);
+            const diff = q - c;
+
+            let better, reason, cssClass;
+            if (diff > threshold) {
+                better = 'КРИТ (+10% шанса крита)';
+                reason = `разница (комбо − крит) = ${(diff*100).toFixed(2)}% > порога ${(threshold*100).toFixed(2)}%`;
+                cssClass = 'crit';
+            } else if (diff < threshold) {
+                better = 'КОМБО (+10% шанса комбо)';
+                reason = `разница (комбо − крит) = ${(diff*100).toFixed(2)}% < порога ${(threshold*100).toFixed(2)}%`;
+                cssClass = 'combo';
+            } else {
+                better = 'ОДИНАКОВО';
+                reason = `разница равна порогу ${(threshold*100).toFixed(2)}%`;
+                cssClass = 'equal';
+            }
+
+            // Формируем вывод с пояснениями
+            let output = '';
+            output += `<strong>Текущий средний множитель урона:</strong> ${base.toFixed(4)}`;
+            output += `<div class="explanation">Это относительный показатель ожидаемого урона за атаку с учётом шансов крита и комбо. Чем выше число, тем больше урон.</div>`;
+            output += `<hr>`;
+
+            output += `<strong>С +10% крита:</strong>  ${critUp.toFixed(4)}  (+${gainCrit.toFixed(2)}%)<br>`;
+            output += `<strong>С +10% комбо:</strong> ${comboUp.toFixed(4)}  (+${gainCombo.toFixed(2)}%)`;
+            output += `<hr>`;
+
+            output += `<strong>Порог q – c > ${(threshold*100).toFixed(2)}%</strong>`;
+            output += `<div class="explanation">q — ваш текущий шанс комбо, c — ваш текущий шанс крита. Если разница (q - c) больше порога, выгоднее брать +10% крита. Иначе — +10% комбо.</div>`;
+
+            output += `<strong>У вас q – c = ${(diff*100).toFixed(2)}%</strong>`;
+            output += `<div class="explanation">Разница (комбо − крит) = ${(diff*100).toFixed(2)}% ${diff > threshold ? '>' : (diff < threshold ? '<' : '=')} порога ${(threshold*100).toFixed(2)}%. Поэтому рекомендуется: ${better}.</div>`;
+            output += `<hr>`;
+
+            output += `<span class="recommendation ${cssClass}">Рекомендация: ${better}</span>`;
+
+            resultDiv.innerHTML = output;
+            resultDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
